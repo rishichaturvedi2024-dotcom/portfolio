@@ -30,7 +30,7 @@ export const palette = {
   coreGlow: '#5b8dff',
   ml: '#7fb2ff',
   solar: '#e8c98a',
-  chain: '#a78bfa',
+  schedule: '#a78bfa',
   skill: '#9fd0ff',
   education: '#bcd4ff',
   experience: '#8ea8ff',
@@ -100,8 +100,8 @@ const projectStyle: Record<
   string,
   Pick<PlanetSpec, 'color' | 'accent' | 'hasRing' | 'hasAtmosphere' | 'hasBelt' | 'surface'>
 > = {
-  // Full-stack ML app: dense atmosphere (a live web front-end wrapping a model).
-  'student-performance': {
+  // Support assistant: a dense atmosphere, because everything passes through a guard layer.
+  'support-assistant': {
     color: palette.ml,
     accent: '#dbe9ff',
     hasRing: false,
@@ -109,8 +109,8 @@ const projectStyle: Record<
     hasBelt: false,
     surface: 'banded',
   },
-  // Solar analytics: ringed and warm — it studies energy from a star.
-  'solar-optimizer': {
+  // Solar monitor: ringed and warm, since it studies energy from a star.
+  'solar-monitor': {
     color: palette.solar,
     accent: '#fff2d6',
     hasRing: true,
@@ -118,9 +118,9 @@ const projectStyle: Record<
     hasBelt: false,
     surface: 'terraced',
   },
-  // Distributed ledger monitoring: a belt of discrete transacting bodies.
-  stablecoin: {
-    color: palette.chain,
+  // Scheduler: a belt of separate bodies that must never collide.
+  'or-scheduler': {
+    color: palette.schedule,
     accent: '#e6dcff',
     hasRing: false,
     hasAtmosphere: false,

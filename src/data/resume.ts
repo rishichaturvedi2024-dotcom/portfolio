@@ -1,6 +1,7 @@
 /**
- * Single source of truth: transcribed from rishi_chaturvedi_resume_v2_1.pdf.
- * Nothing here is invented. Rendering logic must never hard-code content.
+ * Single source of truth for the site's content. Education, experience and skills come
+ * from the résumé; project claims and figures come from each project's README, where the
+ * command that produces them is listed. Rendering logic must never hard-code content.
  */
 
 export const profile = {
@@ -13,7 +14,7 @@ export const profile = {
   githubUser: 'rishichaturvedi2024-dotcom',
   linkedin: 'https://www.linkedin.com/in/rishi-chaturvedi-11aa20316/',
   summary:
-    'Computer Science undergraduate at Vellore Institute of Technology with hands-on experience in Machine Learning, Data Science, and full-stack software development. Built end-to-end ML applications using Python, Flask, React, and Scikit-learn, and gained industry exposure to data-driven marketing analytics.',
+    'Computer Science undergraduate at Vellore Institute of Technology with hands-on experience in Machine Learning, Data Science, and full-stack software development. Builds machine learning applications in Python and tests them against simple baselines. Gained industry exposure to data-driven marketing analytics.',
   focus:
     'Working toward AI, predictive analytics, and scalable software systems. Actively seeking Software Engineering, Machine Learning, or Data Science internship opportunities.',
   vitals: [
@@ -94,45 +95,46 @@ export type Project = {
 
 export const projects: Project[] = [
   {
-    id: 'student-performance',
-    name: 'Student Performance Analytics & Prediction System',
-    short: 'Predicts student academic performance from demographic and educational data.',
-    kind: 'ML Web Application',
+    id: 'support-assistant',
+    name: "Customer Support Assistant That Can't Refund You",
+    short: 'A local language model answers customers, but only a person can approve an action.',
+    kind: 'LLM Application',
     highlights: [
-      'Built an end-to-end machine learning web application to predict student academic performance using demographic and educational data.',
-      'Engineered data preprocessing, feature extraction, and exploratory data analysis pipelines using Pandas and NumPy.',
-      'Trained and compared Linear Regression and Random Forest models using RMSE, MAE, and R² evaluation metrics.',
-      'Developed RESTful APIs with Flask and integrated them into a responsive React frontend for real-time predictions.',
+      'Built a support assistant on Ollama and LangGraph that answers from company documents and cites the section it used.',
+      'Designed an action gate: the model has no access to the database, so refunds, cancellations and account closures need a supervisor.',
+      'Blocks replies that contain a figure missing from the sources or claim that an action was taken.',
+      'Trained a request classifier that catches 116 of 120 requests in the Banking77 test split with 29 false alarms in 2,919, against 91 and 79 for keyword rules.',
     ],
-    technologies: ['Python', 'Flask', 'React', 'Scikit-learn', 'Pandas'],
-    github: 'https://github.com/rishichaturvedi2024-dotcom/student-performance-ml-app',
+    technologies: ['Python', 'LangGraph', 'Ollama', 'RAG', 'FastAPI', 'Scikit-learn'],
+    github: 'https://github.com/rishichaturvedi2024-dotcom/customer_support_system',
   },
   {
-    id: 'solar-optimizer',
-    name: 'Solar Panel Efficiency Optimizer',
-    short: 'Evaluates solar panel efficiency and energy generation trends.',
-    kind: 'Data Analytics Platform',
+    id: 'solar-monitor',
+    name: 'Solar Fault Monitor',
+    short: 'Tells a passing cloud from a faulty solar panel.',
+    kind: 'IoT & Machine Learning',
     highlights: [
-      'Designed a data analytics platform to evaluate solar panel efficiency and energy generation trends.',
-      'Automated data cleaning, preprocessing, and transformation pipelines to improve scalability and analysis efficiency.',
-      'Performed statistical analysis to identify factors influencing energy output and system performance.',
-      'Created visualizations and performance dashboards using Matplotlib to support optimization and decision-making.',
+      'Compares measured power with what the sunlight should produce, so a cloud raises no alert but a fault does.',
+      'Finds 74% of simulated faults within 10 daylight hours, against 39% for the usual comparison with a clear sky.',
+      'Tuned on one fortnight and tested on the next, with different simulated sites. The weather is real NASA data; the array and its faults are simulated.',
+      'Streams readings over MQTT, checks every message, and names the likely cause of an alert.',
     ],
-    technologies: ['Python', 'Pandas', 'NumPy', 'Matplotlib'],
+    technologies: ['Python', 'MQTT', 'pvlib', 'FastAPI', 'Pandas'],
     github: 'https://github.com/rishichaturvedi2024-dotcom/Solar-Panel-Efficiency-Optimizer',
   },
   {
-    id: 'stablecoin',
-    name: 'StableCoin Monitoring System',
-    short: 'Monitors and validates stablecoin transactions at scale.',
-    kind: 'Blockchain Analytics Platform',
+    id: 'or-scheduler',
+    name: 'Operating Room Scheduler',
+    short: 'Plans a day of operations without booking any room or person twice.',
+    kind: 'Optimisation',
     highlights: [
-      'Developed a blockchain analytics platform for monitoring and validating stablecoin transactions.',
-      'Designed modular validation pipelines for efficient large-scale blockchain transaction processing.',
-      'Implemented scalable monitoring workflows emphasizing performance, maintainability, and fault tolerance.',
+      'Cuts overtime from 482 to 215 minutes a day against the best simple rule, over 150 simulated days, using constraint programming.',
+      'Sets each slot from a duration estimate plus a buffer learned on held-out days.',
+      'Checks every schedule with a separate validator that shares no code with the planners.',
+      'Tested my original idea, a graph neural network over surgical teams, fairly and reported that it did not help.',
     ],
-    technologies: ['TypeScript', 'Blockchain Analytics', 'Distributed Systems'],
-    github: 'https://github.com/rishichaturvedi2024-dotcom/StableCoinMonitoringSystem',
+    technologies: ['Python', 'OR-Tools', 'Scikit-learn', 'FastAPI'],
+    github: 'https://github.com/rishichaturvedi2024-dotcom/llm-gnn-or-scheduler',
   },
 ]
 

@@ -9,8 +9,8 @@
   --accent-soft: rgba(120, 160, 255, 0.12);
   --panel: rgba(6, 10, 20, 0.82);
   --display: "Press Start 2P", cursive;
-  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 * {
@@ -184,6 +184,86 @@ a {
   color: var(--ink-dim);
   opacity: 0;
   animation: rise 1700ms cubic-bezier(0.16, 1, 0.3, 1) 1100ms forwards;
+}
+/* The star is drawn at the centre of the screen, so the middle row is kept empty for it. */
+.intro-layout {
+  display: grid;
+  grid-template-rows: 1fr 140px 1fr;
+  height: 100dvh;
+}
+.intro-layout .intro-name {
+  align-self: end;
+  font-size: clamp(1.25rem, 3.7vw, 3rem);
+}
+.intro-layout .intro-sub {
+  margin-top: 0;
+}
+.intro-projects {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 36px;
+  width: min(920px, 90vw);
+  margin: 26px auto 0;
+  text-align: left;
+  opacity: 0;
+  animation: rise 1200ms cubic-bezier(0.16, 1, 0.3, 1) 1500ms forwards;
+}
+.intro-projects a {
+  padding: 14px 0;
+  border-top: 1px solid var(--line-strong);
+  color: var(--ink);
+  text-decoration: none;
+}
+.intro-projects a:hover strong,
+.intro-projects a:focus-visible strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.intro-projects strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.intro-projects span {
+  display: block;
+  margin-top: 5px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #a9b8d8;
+}
+@media (max-height: 680px) {
+  .intro-projects span,
+  .intro-hint {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .intro {
+    overflow-y: auto;
+  }
+  .intro-layout {
+    grid-template-rows: 1fr 100px 1fr;
+  }
+  .intro-projects {
+    grid-template-columns: 1fr;
+    margin-top: 16px;
+  }
+  .intro-projects a {
+    padding: 12px 0;
+  }
+  .intro-projects span {
+    display: none;
+  }
+  .intro .intro-sub {
+    letter-spacing: 0.12em;
+  }
+  .intro .intro-cta {
+    margin-top: 14px;
+  }
+  .intro-hint {
+    display: none;
+  }
 }
 .intro-line {
   width: 1px;
