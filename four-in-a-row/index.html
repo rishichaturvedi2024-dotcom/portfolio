@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four in a row against Rishi's bot</title>
+<meta name="description" content="Play four in a row in your browser. The bot is a small minimax search.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f6feb'/%3E%3Ccircle cx='16' cy='16' r='9' fill='white'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light dark;
+  --page: #ffffff; --ink: #1f2328; --soft: #59636e; --line: #d1d9e0;
+  --board: #1f6feb; --hole: #ffffff; --you: #1f2328; --bot: #f2b134; --ring: #0b4fb3;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --page: #0d1117; --ink: #f0f6fc; --soft: #9198a1; --line: #3d444d; --hole: #0d1117; --you: #ffffff; --ring: #ffffff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--page); color: var(--ink);
+  font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif; }
+main { width: min(100% - 32px, 29rem, 78vh); margin: 0 auto; padding: 28px 0 32px; }
+h1 { margin: 0 0 2px; font-size: 1.5rem; line-height: 1.25; }
+a { color: inherit; text-underline-offset: 3px; }
+#status { min-height: 1.5em; margin: 0 0 14px; font-size: 1.0625rem; }
+#board { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); padding: 1.6%; overflow: hidden;
+  border-radius: 14px; background: var(--board); }
+.column { display: grid; gap: 0; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; }
+.column:focus-visible { outline: 3px solid var(--ring); outline-offset: -3px; }
+.cell { position: relative; aspect-ratio: 1; }
+.cell::before, .disc { content: ""; position: absolute; inset: 9%; border-radius: 50%; }
+.cell::before { background: var(--hole); }
+.you { background: var(--you); }
+.bot { background: var(--bot); }
+.new { animation: drop calc(90ms * var(--rows) + 120ms) cubic-bezier(.5, 0, .8, .6); }
+@keyframes drop { from { transform: translateY(calc(-122% * var(--rows))); } }
+.won::after { content: ""; position: absolute; inset: 26%; border: 4px solid var(--board); border-radius: 50%; }
+@media (hover: hover) { .column:not([aria-disabled="true"]):hover .next::before { box-shadow: inset 0 0 0 4px var(--you); } }
+.column[aria-disabled="true"] { cursor: default; }
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; margin-top: 16px; }
+fieldset { display: flex; gap: 4px; margin: 0; padding: 0; border: 0; }
+legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+label { position: relative; display: grid; place-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--line);
+  border-radius: 8px; cursor: pointer; }
+label input { position: absolute; opacity: 0; }
+label:has(:checked) { border-color: #1f6feb; background: #1f6feb; color: #fff; }
+label:has(:focus-visible), #again:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+#again { min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: var(--ink); color: var(--page);
+  font: inherit; font-weight: 600; cursor: pointer; }
+#score { margin: 16px 0 0; }
+footer { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--soft); font-size: .9375rem; }
+footer p { margin: 0 0 6px; }
+@media (prefers-reduced-motion: reduce) { .new { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Four in a row</h1>
+  <p id="status" role="status"></p>
+  <div id="board"></div>
+  <div class="row">
+    <fieldset id="level">
+      <legend>How far the bot thinks ahead</legend>
+      <label><input type="radio" name="level" value="1">Easy</label>
+      <label><input type="radio" name="level" value="3">Normal</label>
+      <label><input type="radio" name="level" value="7">Hard</label>
+    </fieldset>
+    <button id="again" type="button">New game</button>
+  </div>
+  <p id="score"></p>
+  <footer>
+    <p id="thinking">The bot tries every move, then every answer to it, and so on. This is called minimax.</p>
+    <p>Made by <a href="https://github.com/rishichaturvedi2024-dotcom">Rishi Chaturvedi</a></p>
+  </footer>
+</main>
+<script>
+"use strict";
+const ROWS = 6, COLUMNS = 7, EMPTY = 0, YOU = 1, BOT = 2;
+
+// ---- The rules. A board is a list of 42 numbers, row by row from the top.
+
+const LINES = [];
+for (let r = 0; r < ROWS; r++)
+  for (let c = 0; c < COLUMNS; c++)
+    for (const [down, right] of [[0, 1], [1, 0], [1, 1], [1, -1]])
+      if (r + 3 * down < ROWS && c + 3 * right >= 0 && c + 3 * right < COLUMNS)
+        LINES.push([0, 1, 2, 3].map(k => (r + k * down) * COLUMNS + c + k * right));
+
+/** The place where a disc in this column would land, or -1 if the column is full. */
+function landing(board, column) {
+  for (let place = (ROWS - 1) * COLUMNS + column; place >= 0; place -= COLUMNS)
+    if (board[place] === EMPTY) return place;
+  return -1;
+}
+const winningLine = board => LINES.find(([a, b, c, d]) =>
+  board[a] !== EMPTY && board[a] === board[b] && board[a] === board[c] && board[a] === board[d]);
+const isFull = board => board.slice(0, COLUMNS).every(disc => disc !== EMPTY);
+
+// ---- The bot
+
+const FROM_THE_MIDDLE = [3, 2, 4, 1, 5, 0, 6];      // good moves first, so that more can be skipped
+
+/** How good this looks for the bot. WORTH[n] is what n of its discs in an open line are worth. */
+const WORTH = [0, 1, 8, 50, 0];
+function value(board) {
+  let points = 0;
+  for (const line of LINES) {
+    let mine = 0, yours = 0;
+    for (const place of line) { if (board[place] === BOT) mine++; else if (board[place] === YOU) yours++; }
+    if (!yours) points += WORTH[mine];
+    if (!mine) points -= WORTH[yours];
+  }
+  return points;
+}
+
+/** The best value the bot can reach if both sides play well for this many moves. */
+function lookAhead(board, moves, botsTurn, low, high) {
+  const line = winningLine(board);
+  if (line) return (board[line[0]] === BOT ? 1 : -1) * (100000 + moves);      // win early, lose late
+  if (isFull(board)) return 0;
+  if (moves === 0) return value(board);
+  let best = botsTurn ? -Infinity : Infinity;
+  for (const column of FROM_THE_MIDDLE) {
+    const place = landing(board, column);
+    if (place < 0) continue;
+    board[place] = botsTurn ? BOT : YOU;
+    const result = lookAhead(board, moves - 1, !botsTurn, low, high);
+    board[place] = EMPTY;
+    if (botsTurn) { best = Math.max(best, result); low = Math.max(low, best); }
+    else { best = Math.min(best, result); high = Math.min(high, best); }
+    if (low >= high) break;      // the other side would never let it come to this
+  }
+  return best;
+}
+
+function botsChoice(board, moves) {
+  let choice = -1, best = -Infinity;
+  for (const column of FROM_THE_MIDDLE) {
+    const place = landing(board, column);
+    if (place < 0) continue;
+    board[place] = BOT;
+    const result = lookAhead(board, moves, false, -Infinity, Infinity);
+    board[place] = EMPTY;
+    if (result > best) { best = result; choice = column; }
+  }
+  return choice;
+}
+
+// ---- The page
+
+const byId = id => document.getElementById(id);
+const memory = {      // some browsers forbid this, and then we just start from zero every time
+  read() { try { return JSON.parse(localStorage.getItem("four-in-a-row")) || {}; } catch { return {}; } },
+  save(what) { try { localStorage.setItem("four-in-a-row", JSON.stringify(what)); } catch { /* nothing lost */ } },
+};
+// The levels are odd on purpose: the bot should always look at our answer to its last move.
+const kept = { you: 0, bot: 0, draws: 0, level: 3, ...memory.read() };
+if (![1, 3, 7].includes(kept.level)) kept.level = 3;
+let board, turn, over, youBegin = true, game = 0;
+
+const columns = Array.from({ length: COLUMNS }, (_, c) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "column";
+  for (let r = 0; r < ROWS; r++) button.append(Object.assign(document.createElement("span"), { className: "cell" }));
+  button.addEventListener("click", () => { if (turn === YOU && !over) drop(c, YOU); });
+  byId("board").append(button);
+  return button;
+});
+const cell = place => columns[place % COLUMNS].children[Math.floor(place / COLUMNS)];
+
+function refresh(text) {
+  byId("status").textContent = text;
+  byId("score").textContent = `You ${kept.you}, bot ${kept.bot}, draws ${kept.draws}`;
+  columns.forEach((button, c) => {
+    const next = landing(board, c);
+    button.setAttribute("aria-disabled", over || turn !== YOU || next < 0);
+    const discs = [...button.children].filter(each => each.firstChild).length;
+    button.setAttribute("aria-label", `Column ${c + 1}, ${next < 0 ? "full" : `${discs} of ${ROWS} discs`}`);
+    [...button.children].forEach((each, r) => each.classList.toggle("next", r * COLUMNS + c === next));
+  });
+}
+
+function drop(column, who) {
+  const place = landing(board, column);
+  if (place < 0) return refresh("That column is full. Take another one.");
+  board[place] = who;
+  const disc = document.createElement("span");
+  disc.className = `disc new ${who === YOU ? "you" : "bot"}`;
+  disc.style.setProperty("--rows", Math.floor(place / COLUMNS) + 1);
+  cell(place).append(disc);
+  const line = winningLine(board);
+  if (line || isFull(board)) return finish(line, who);
+  turn = who === YOU ? BOT : YOU;
+  if (turn === YOU) return refresh(`The bot took column ${column + 1}. Your turn.`);
+  refresh("The bot is thinking.");
+  const thisGame = game;
+  setTimeout(() => { if (thisGame === game) drop(botsChoice(board, kept.level), BOT); }, 650);
+}
+
+function finish(line, who) {
+  over = true;
+  if (line) line.forEach(place => cell(place).firstChild.classList.add("won"));
+  kept[!line ? "draws" : who === YOU ? "you" : "bot"]++;
+  memory.save(kept);
+  refresh(!line ? "A draw. Nobody has four." : who === YOU ? "You won. Well played!" : "The bot won this one. Try again?");
+}
+
+function begin() {
+  game++;
+  board = Array(ROWS * COLUMNS).fill(EMPTY);
+  over = false;
+  document.querySelectorAll(".disc").forEach(disc => disc.remove());
+  turn = youBegin ? YOU : BOT;
+  if (youBegin) refresh("You begin. Choose a column.");
+  else { refresh("The bot begins this time."); const g = game; setTimeout(() => { if (g === game) drop(3, BOT); }, 650); }
+  youBegin = !youBegin;      // take turns, because beginning is an advantage
+}
+
+byId("again").addEventListener("click", begin);
+document.querySelectorAll("[name=level]").forEach(radio => {
+  radio.checked = Number(radio.value) === kept.level;
+  radio.addEventListener("change", () => { kept.level = Number(radio.value); memory.save(kept); youBegin = true; begin(); });
+});
+begin();
+</script>
+</body>
+</html>
